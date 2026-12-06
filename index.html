@@ -1,0 +1,1979 @@
+<!--  
+  Gassi-App · Wetter, Pfoten & Hundewissen  
+  Copyright (c) 2026 Rocco Campagna. Alle Rechte vorbehalten.  
+-->  
+<!DOCTYPE html>  
+<html lang="de">  
+<head>  
+  <meta charset="UTF-8" />  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />  
+  <meta name="author" content="Rocco Campagna" />  
+  <meta name="copyright" content="Copyright (c) 2026 Rocco Campagna" />  
+  <meta name="apple-mobile-web-app-capable" content="yes" />  
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />  
+  <meta name="apple-mobile-web-app-title" content="Gassi-App" />  
+  <title>Gassi-App · Wetter, Pfoten &amp; Hundewissen</title>  
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>  
+  
+  <style>  
+    :root {  
+      --bg: #0f1714;  
+      --card: #17231e;  
+      --card-border: #283b33;  
+      --text: #f2f6f4;  
+      --muted: #9eb2a8;  
+      --accent: #38b764;  
+      --accent-soft: rgba(56, 183, 100, 0.16);  
+    }  
+  
+    body.level-low {  
+      --accent: #38b764;  
+      --accent-soft: rgba(56, 183, 100, 0.18);  
+      --card-border: #2d5e43;  
+    }  
+  
+    body.level-mid {  
+      --accent: #eab308;  
+      --accent-soft: rgba(234, 179, 8, 0.18);  
+      --card-border: #635322;  
+    }  
+  
+    body.level-high {  
+      --accent: #ef4444;  
+      --accent-soft: rgba(239, 68, 68, 0.18);  
+      --card-border: #6b2b2b;  
+    }  
+  
+    * {  
+      box-sizing: border-box;  
+      margin: 0;  
+      padding: 0;  
+      -webkit-tap-highlight-color: transparent;  
+    }  
+  
+    body {  
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;  
+      background: radial-gradient(circle at top, #182822 0%, var(--bg) 70%);  
+      color: var(--text);  
+      min-height: 100vh;  
+      display: flex;  
+      justify-content: center;  
+      padding: calc(18px + env(safe-area-inset-top)) 14px calc(32px + env(safe-area-inset-bottom));  
+    }  
+  
+    .app {  
+      width: 100%;  
+      max-width: 440px;  
+      display: flex;  
+      flex-direction: column;  
+      gap: 14px;  
+    }  
+  
+    .header {  
+      background: var(--card);  
+      border: 1px solid var(--card-border);  
+      border-radius: 18px;  
+      padding: 14px 16px;  
+      display: flex;  
+      flex-direction: column;  
+      gap: 10px;  
+    }  
+  
+    .location-row {  
+      display: flex;  
+      justify-content: space-between;  
+      align-items: center;  
+      gap: 10px;  
+    }  
+  
+    .location-title {  
+      font-size: 1.05rem;  
+      font-weight: 700;  
+      display: flex;  
+      align-items: center;  
+      gap: 6px;  
+    }  
+  
+    .timestamp {  
+      font-size: 0.78rem;  
+      color: var(--muted);  
+      margin-top: 2px;  
+      font-variant-numeric: tabular-nums;  
+    }  
+  
+    .btn-group {  
+      display: flex;  
+      gap: 6px;  
+    }  
+  
+    button {  
+      background: #22332c;  
+      color: var(--text);  
+      border: 1px solid #324a40;  
+      border-radius: 10px;  
+      padding: 7px 10px;  
+      font-size: 0.8rem;  
+      font-weight: 600;  
+      cursor: pointer;  
+      transition: background 0.15s ease, transform 0.1s ease;  
+    }  
+  
+    button:hover {  
+      background: #2b4037;  
+    }  
+  
+    button:active {  
+      transform: scale(0.98);  
+    }  
+  
+    .preset-row {  
+      display: flex;  
+      flex-wrap: wrap;  
+      gap: 6px;  
+    }  
+  
+    .preset-btn {  
+      font-size: 0.75rem;  
+      padding: 5px 9px;  
+      background: #101915;  
+    }  
+  
+    .search-bar {  
+      display: flex;  
+      gap: 8px;  
+    }  
+  
+    .search-bar input,  
+    .note-input {  
+      flex: 1;  
+      background: #101915;  
+      border: 1px solid #2c4037;  
+      border-radius: 10px;  
+      padding: 8px 11px;  
+      color: var(--text);  
+      font-size: 0.88rem;  
+      outline: none;  
+    }  
+  
+    .search-bar input:focus,  
+    .note-input:focus {  
+      border-color: var(--accent);  
+    }  
+  
+    .hero-card {  
+      background: var(--card);  
+      border: 2px solid var(--card-border);  
+      border-radius: 22px;  
+      overflow: hidden;  
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);  
+      transition: border-color 0.3s ease;  
+    }  
+  
+    .scene-wrap {  
+      position: relative;  
+      width: 100%;  
+      aspect-ratio: 16 / 11;  
+      background: linear-gradient(180deg, #98cde4 0%, #c8e5f1 100%);  
+      overflow: hidden;  
+      transition: background 0.4s ease;  
+    }  
+  
+    body.level-mid .scene-wrap {  
+      background: linear-gradient(180deg, #8db7cb 0%, #c2dce8 100%);  
+    }  
+  
+    body.level-high .scene-wrap {  
+      background: linear-gradient(180deg, #7e9ca9 0%, #b4ccd6 100%);  
+    }  
+  
+    body.is-twilight .scene-wrap {  
+      background: linear-gradient(180deg, #3b3d7a 0%, #ea8c55 58%, #f4be6a 100%);  
+    }  
+  
+    body.is-overcast .scene-wrap {  
+      background: linear-gradient(180deg, #7c8b96 0%, #aeb8c0 100%);  
+    }  
+  
+    body.is-foggy .scene-wrap {  
+      background: linear-gradient(180deg, #9aa9b2 0%, #cfd8de 100%);  
+    }  
+  
+    body.is-night .scene-wrap {  
+      background: linear-gradient(180deg, #0b1628 0%, #1d3254 100%);  
+    }  
+  
+    body.is-night.is-overcast .scene-wrap,  
+    body.is-night.is-foggy .scene-wrap {  
+      background: linear-gradient(180deg, #152233 0%, #2b3c4f 100%);  
+    }  
+  
+    .scene-wrap svg {  
+      width: 100%;  
+      height: 100%;  
+      display: block;  
+    }  
+  
+    @keyframes labHappy {  
+      0%, 100% { transform: rotate(-1.5deg) translateY(0px); }  
+      50% { transform: rotate(2deg) translateY(-3px); }  
+    }  
+  
+    @keyframes labNeutral {  
+      0%, 100% { transform: rotate(-0.8deg); }  
+      50% { transform: rotate(0.8deg); }  
+    }  
+  
+    @keyframes labSad {  
+      0%, 100% { transform: rotate(-2.5deg) translateY(4px); }  
+      50% { transform: rotate(-3.5deg) translateY(6px); }  
+    }  
+  
+    @keyframes earWagHappy {  
+      0%, 100% { transform: rotate(-3deg); }  
+      50% { transform: rotate(4deg); }  
+    }  
+  
+    @keyframes earWagSad {  
+      0%, 100% { transform: rotate(5deg); }  
+      50% { transform: rotate(7deg); }  
+    }  
+  
+    @keyframes starTwinkle {  
+      0%, 100% { opacity: 0.35; }  
+      50% { opacity: 0.95; }  
+    }  
+  
+    @keyframes rainFall {  
+      0% { transform: translate(0px, -22px); opacity: 0; }  
+      15% { opacity: 0.78; }  
+      85% { opacity: 0.78; }  
+      100% { transform: translate(-8px, 255px); opacity: 0; }  
+    }  
+  
+    @keyframes snowFall {  
+      0% { transform: translate(0px, -16px); opacity: 0; }  
+      15% { opacity: 0.92; }  
+      50% { transform: translate(6px, 125px); }  
+      85% { opacity: 0.92; }  
+      100% { transform: translate(-5px, 255px); opacity: 0; }  
+    }  
+  
+    #moon-layer,  
+    #stars-layer,  
+    #fog-layer,  
+    #rain-layer,  
+    #snow-layer {  
+      display: none;  
+      pointer-events: none;  
+    }  
+  
+    body.is-night #moon-layer {  
+      display: block;  
+    }  
+  
+    body.is-night:not(.is-overcast):not(.is-foggy) #stars-layer {  
+      display: block;  
+    }  
+  
+    body.is-overcast #fog-layer,  
+    body.is-foggy #fog-layer {  
+      display: block;  
+    }  
+  
+    body.is-raining #rain-layer {  
+      display: block;  
+    }  
+  
+    body.is-snowing #snow-layer {  
+      display: block;  
+    }  
+  
+    .star {  
+      fill: #fef9c3;  
+      animation: starTwinkle 2.8s ease-in-out infinite;  
+    }  
+  
+    .star:nth-child(2n) { animation-delay: -1.1s; }  
+    .star:nth-child(3n) { animation-delay: -2.1s; }  
+  
+    .rain-drop {  
+      stroke: #ffffff;  
+      stroke-width: 1.8;  
+      stroke-linecap: round;  
+      opacity: 0;  
+      animation: rainFall 0.72s linear infinite;  
+    }  
+  
+    .rain-drop:nth-child(2n) { animation-duration: 0.64s; animation-delay: -0.2s; }  
+    .rain-drop:nth-child(3n) { animation-duration: 0.8s; animation-delay: -0.45s; }  
+    .rain-drop:nth-child(4n) { animation-delay: -0.12s; }  
+  
+    .snow-flake {  
+      fill: #ffffff;  
+      opacity: 0;  
+      animation: snowFall 2.9s linear infinite;  
+    }  
+  
+    .snow-flake:nth-child(2n) { animation-duration: 3.4s; animation-delay: -0.9s; }  
+    .snow-flake:nth-child(3n) { animation-duration: 2.5s; animation-delay: -1.7s; }  
+    .snow-flake:nth-child(4n) { animation-delay: -0.4s; }  
+  
+    #lab-head-group {  
+      transform-origin: 215px 115px;  
+      transition: transform 0.3s ease;  
+    }  
+  
+    #lab-ear {  
+      transform-origin: 150px 72px;  
+      transition: transform 0.3s ease;  
+    }  
+  
+    body.level-low #lab-head-group { animation: labHappy 2.1s ease-in-out infinite; }  
+    body.level-low #lab-ear { animation: earWagHappy 1.1s ease-in-out infinite; }  
+  
+    body.level-mid #lab-head-group { animation: labNeutral 3.8s ease-in-out infinite; }  
+  
+    body.level-high #lab-head-group { animation: labSad 4.5s ease-in-out infinite; }  
+    body.level-high #lab-ear { animation: earWagSad 3.6s ease-in-out infinite; }  
+  
+    .status-content {  
+      padding: 16px 18px 18px;  
+      display: flex;  
+      flex-direction: column;  
+      gap: 8px;  
+    }  
+  
+    .badge-row {  
+      display: flex;  
+      align-items: center;  
+      justify-content: space-between;  
+      gap: 10px;  
+    }  
+  
+    .badge {  
+      display: inline-flex;  
+      align-items: center;  
+      gap: 8px;  
+      background: var(--accent-soft);  
+      color: var(--accent);  
+      border: 1px solid var(--accent);  
+      border-radius: 999px;  
+      padding: 5px 12px;  
+      font-weight: 700;  
+      font-size: 0.92rem;  
+    }  
+  
+    .dot {  
+      width: 10px;  
+      height: 10px;  
+      border-radius: 50%;  
+      background: var(--accent);  
+    }  
+  
+    .status-headline {  
+      font-size: 1.2rem;  
+      font-weight: 700;  
+      line-height: 1.25;  
+    }  
+  
+    .status-reason {  
+      font-size: 0.92rem;  
+      color: var(--muted);  
+      line-height: 1.45;  
+    }  
+  
+    .advice-box {  
+      margin-top: 4px;  
+      background: rgba(255, 255, 255, 0.03);  
+      border: 1px solid var(--card-border);  
+      border-radius: 14px;  
+      padding: 10px 12px;  
+      display: flex;  
+      flex-direction: column;  
+      gap: 7px;  
+      font-size: 0.84rem;  
+      line-height: 1.4;  
+    }  
+  
+    .advice-row {  
+      color: var(--text);  
+    }  
+  
+    .advice-row strong {  
+      color: var(--accent);  
+    }  
+  
+    .weather-grid {  
+      display: grid;  
+      grid-template-columns: repeat(2, 1fr);  
+      gap: 10px;  
+    }  
+  
+    .weather-box {  
+      background: var(--card);  
+      border: 1px solid var(--card-border);  
+      border-radius: 16px;  
+      padding: 12px 14px;  
+    }  
+  
+    .weather-label {  
+      font-size: 0.78rem;  
+      color: var(--muted);  
+      margin-bottom: 4px;  
+    }  
+  
+    .weather-value {  
+      font-size: 1.15rem;  
+      font-weight: 700;  
+    }  
+  
+    .weather-sub {  
+      font-size: 0.76rem;  
+      color: var(--muted);  
+      margin-top: 2px;  
+      font-variant-numeric: tabular-nums;  
+    }  
+  
+    .info-card {  
+      background: var(--card);  
+      border: 1px solid var(--card-border);  
+      border-radius: 16px;  
+      padding: 12px 14px;  
+      display: flex;  
+      flex-direction: column;  
+      gap: 8px;  
+    }  
+  
+    .info-head {  
+      display: flex;  
+      justify-content: space-between;  
+      align-items: center;  
+      gap: 8px;  
+    }  
+  
+    .info-title {  
+      font-size: 0.85rem;  
+      font-weight: 700;  
+    }  
+  
+    .info-badge {  
+      font-size: 0.74rem;  
+      font-weight: 700;  
+      padding: 3px 9px;  
+      border-radius: 999px;  
+      background: rgba(255, 255, 255, 0.06);  
+      color: var(--text);  
+      white-space: nowrap;  
+    }  
+  
+    .info-badge.state-high {  
+      background: rgba(239, 68, 68, 0.18);  
+      color: #fca5a5;  
+      border: 1px solid rgba(239, 68, 68, 0.45);  
+    }  
+  
+    .info-badge.state-mid {  
+      background: rgba(234, 179, 8, 0.18);  
+      color: #fde047;  
+      border: 1px solid rgba(234, 179, 8, 0.45);  
+    }  
+  
+    .info-badge.state-low {  
+      background: rgba(56, 183, 100, 0.18);  
+      color: #86efac;  
+      border: 1px solid rgba(56, 183, 100, 0.45);  
+    }  
+  
+    .info-note {  
+      font-size: 0.78rem;  
+      color: var(--muted);  
+      line-height: 1.42;  
+    }  
+  
+    .fact-text {  
+      font-size: 0.84rem;  
+      color: var(--text);  
+      line-height: 1.45;  
+    }  
+  
+    .walk-thumb-row {  
+      display: flex;  
+      align-items: center;  
+      gap: 10px;  
+      background: #101915;  
+      border: 1px solid #2c4037;  
+      border-radius: 12px;  
+      padding: 9px 11px;  
+    }  
+  
+    .walk-thumb-icon {  
+      font-size: 1.5rem;  
+      line-height: 1;  
+    }  
+  
+    .walk-thumb-title {  
+      font-size: 0.88rem;  
+      font-weight: 700;  
+    }  
+  
+    .walk-thumb-sub {  
+      font-size: 0.75rem;  
+      color: var(--muted);  
+      margin-top: 2px;  
+    }  
+  
+    .hazard-list {  
+      display: flex;  
+      flex-direction: column;  
+      gap: 7px;  
+    }  
+  
+    .hazard-item {  
+      background: #101915;  
+      border: 1px solid #2c4037;  
+      border-radius: 12px;  
+      padding: 8px 10px;  
+      display: flex;  
+      flex-direction: column;  
+      gap: 3px;  
+    }  
+  
+    .hazard-item.risk-extreme {  
+      border-color: rgba(239, 68, 68, 0.65);  
+    }  
+  
+    .hazard-item.risk-high {  
+      border-color: rgba(234, 179, 8, 0.55);  
+    }  
+  
+    .hazard-top {  
+      display: flex;  
+      justify-content: space-between;  
+      align-items: center;  
+      gap: 8px;  
+      font-size: 0.82rem;  
+      font-weight: 700;  
+    }  
+  
+    .hazard-risk-pill {  
+      font-size: 0.69rem;  
+      font-weight: 700;  
+      padding: 2px 7px;  
+      border-radius: 999px;  
+      white-space: nowrap;  
+    }  
+  
+    .pill-extreme {  
+      background: rgba(239, 68, 68, 0.2);  
+      color: #fca5a5;  
+    }  
+  
+    .pill-high {  
+      background: rgba(234, 179, 8, 0.2);  
+      color: #fde047;  
+    }  
+  
+    .pill-low {  
+      background: rgba(56, 183, 100, 0.18);  
+      color: #86efac;  
+    }  
+  
+    .hazard-sym {  
+      font-size: 0.75rem;  
+      color: var(--muted);  
+      line-height: 1.35;  
+    }  
+  
+    .hourly-strip {  
+      display: grid;  
+      grid-template-columns: repeat(4, 1fr);  
+      gap: 6px;  
+    }  
+  
+    .hour-box {  
+      background: #101915;  
+      border: 1px solid #2c4037;  
+      border-radius: 12px;  
+      padding: 8px 6px;  
+      text-align: center;  
+      display: flex;  
+      flex-direction: column;  
+      gap: 3px;  
+    }  
+  
+    .hour-time {  
+      font-size: 0.73rem;  
+      color: var(--muted);  
+      font-weight: 600;  
+    }  
+  
+    .hour-temp {  
+      font-size: 0.92rem;  
+      font-weight: 700;  
+    }  
+  
+    .hour-sub {  
+      font-size: 0.69rem;  
+      color: var(--muted);  
+    }  
+  
+    .timer-row {  
+      display: flex;  
+      align-items: center;  
+      justify-content: space-between;  
+      gap: 10px;  
+      flex-wrap: wrap;  
+    }  
+  
+    .timer-display {  
+      font-size: 1.15rem;  
+      font-weight: 700;  
+      font-variant-numeric: tabular-nums;  
+    }  
+  
+    .pest-list {  
+      display: flex;  
+      flex-wrap: wrap;  
+      gap: 6px;  
+    }  
+  
+    .pest-tag {  
+      font-size: 0.76rem;  
+      padding: 4px 9px;  
+      border-radius: 10px;  
+      background: #101915;  
+      border: 1px solid #2c4037;  
+      color: var(--text);  
+    }  
+  
+    .pest-tag.active-high {  
+      border-color: #ef4444;  
+      color: #fca5a5;  
+    }  
+  
+    .pest-tag.active-mid {  
+      border-color: #eab308;  
+      color: #fde047;  
+    }  
+  
+    .trend-card {  
+      background: var(--card);  
+      border: 1px solid var(--card-border);  
+      border-radius: 16px;  
+      padding: 12px 14px;  
+      display: flex;  
+      flex-direction: column;  
+      gap: 8px;  
+    }  
+  
+    .trend-head {  
+      display: flex;  
+      justify-content: space-between;  
+      align-items: baseline;  
+      gap: 8px;  
+    }  
+  
+    .trend-title {  
+      font-size: 0.85rem;  
+      font-weight: 700;  
+    }  
+  
+    .trend-sub {  
+      font-size: 0.76rem;  
+      color: var(--muted);  
+    }  
+  
+    .chart-box {  
+      position: relative;  
+      height: 160px;  
+      width: 100%;  
+    }  
+  
+    .demo-bar {  
+      background: var(--card);  
+      border: 1px dashed #354d43;  
+      border-radius: 16px;  
+      padding: 12px 14px;  
+      display: flex;  
+      flex-direction: column;  
+      gap: 8px;  
+    }  
+  
+    .demo-title {  
+      font-size: 0.78rem;  
+      color: var(--muted);  
+    }  
+  
+    .demo-buttons {  
+      display: grid;  
+      grid-template-columns: repeat(3, 1fr);  
+      gap: 6px;  
+    }  
+  
+    .disclaimer {  
+      font-size: 0.74rem;  
+      color: var(--muted);  
+      text-align: center;  
+      line-height: 1.45;  
+      padding: 0 6px;  
+    }  
+  
+    .copyright-line {  
+      display: block;  
+      font-weight: 600;  
+      color: var(--text);  
+      margin-bottom: 4px;  
+    }  
+  </style>  
+</head>  
+<body class="level-low">  
+  <main class="app">  
+    <section class="header">  
+      <div class="location-row">  
+        <div>  
+          <div class="location-title">🐾 <span id="location-name">Wittingen</span></div>  
+          <div class="timestamp">  
+            <span id="timestamp">Lade Wetterdaten…</span>  
+            <span id="place-clock"> · Ortszeit: --:--:-- Uhr</span>  
+          </div>  
+        </div>  
+        <div class="btn-group">  
+          <button type="button" id="share-btn" title="Link teilen oder kopieren">Teilen</button>  
+          <button type="button" id="gps-btn" title="Aktuellen Standort nutzen">GPS</button>  
+          <button type="button" id="refresh-btn" title="Neu laden">↻</button>  
+        </div>  
+      </div>  
+      <div class="preset-row">  
+        <button type="button" class="preset-btn" onclick="selectPreset('wittingen')">Wittingen</button>  
+        <button type="button" class="preset-btn" onclick="selectPreset('forest')">Waldrunde</button>  
+      </div>  
+      <form class="search-bar" id="search-form">  
+        <input type="text" id="city-input" placeholder="Ort eingeben (z. B. Wittingen)…" />  
+        <button type="submit">Suchen</button>  
+      </form>  
+    </section>  
+  
+    <section class="hero-card">  
+      <div class="scene-wrap">  
+        <svg viewBox="0 0 360 250" xmlns="http://www.w3.org/2000/svg">  
+          <g id="stars-layer">  
+            <circle class="star" cx="34" cy="28" r="1.5" />  
+            <circle class="star" cx="76" cy="22" r="1.2" />  
+            <circle class="star" cx="118" cy="40" r="1.6" />  
+            <circle class="star" cx="164" cy="24" r="1.3" />  
+            <circle class="star" cx="212" cy="36" r="1.5" />  
+            <circle class="star" cx="268" cy="26" r="1.2" />  
+            <circle class="star" cx="326" cy="34" r="1.4" />  
+          </g>  
+  
+          <g id="moon-layer">  
+            <circle cx="310" cy="44" r="21" fill="#e2e8f0" opacity="0.18" />  
+            <circle cx="310" cy="44" r="14" fill="#f8fafc" />  
+            <circle cx="316" cy="40" r="12" fill="#162844" />  
+          </g>  
+  
+          <!-- Labrador im Stil der Vorlage -->  
+          <g id="labrador">  
+            <!-- Rücken / Schulterpartie links -->  
+            <path d="M-12 182 L106 164 L132 132 L182 132 L176 256 L-12 256 Z" fill="#232527" stroke="#18191b" stroke-width="7" stroke-linejoin="round" />  
+  
+            <!-- Kopf & Schnauze -->  
+            <g id="lab-head-group">  
+              <path  
+                d="M132 134  
+                   C122 104, 134 66, 178 60  
+                   C224 54, 256 76, 260 112  
+                   C262 128, 256 136, 266 142  
+                   C278 148, 286 162, 282 178  
+                   C278 194, 262 204, 240 202  
+                   C218 200, 202 188, 192 180  
+                   L178 256 L124 256 Z"  
+                fill="#232527"  
+                stroke="#18191b"  
+                stroke-width="7.5"  
+                stroke-linejoin="round"  
+              />  
+  
+              <!-- Creme-Mundbogen -->  
+              <path  
+                d="M214 166  
+                   C226 184, 256 188, 276 172"  
+                fill="none"  
+                stroke="#efe6cd"  
+                stroke-width="6.5"  
+                stroke-linecap="round"  
+              />  
+  
+              <!-- Labrador-Nase -->  
+              <path  
+                d="M262 138  
+                   C274 138, 284 148, 282 162  
+                   C280 170, 270 172, 262 166  
+                   C255 160, 254 144, 262 138 Z"  
+                fill="#2b2d30"  
+                stroke="#18191b"  
+                stroke-width="5.5"  
+                stroke-linejoin="round"  
+              />  
+              <path d="M268 146 C273 147, 275 153, 271 157" fill="none" stroke="#18191b" stroke-width="3.5" stroke-linecap="round" />  
+  
+              <!-- Auge -->  
+              <circle cx="222" cy="108" r="12.5" fill="#ffffff" />  
+              <circle cx="225.5" cy="108" r="6.8" fill="#14171c" />  
+  
+              <!-- Creme-Schlappohr -->  
+              <g id="lab-ear">  
+                <path  
+                  d="M148 70  
+                     C122 72, 104 98, 108 128  
+                     C112 152, 128 164, 144 162  
+                     C156 160, 160 144, 158 124  
+                     C156 98, 162 74, 148 70 Z"  
+                  fill="#efe6cd"  
+                  stroke="#18191b"  
+                  stroke-width="7"  
+                  stroke-linejoin="round"  
+                />  
+              </g>  
+            </g>  
+          </g>  
+  
+          <g id="fog-layer">  
+            <rect x="0" y="0" width="360" height="250" fill="#d8e2e8" opacity="0.28" />  
+            <ellipse cx="95" cy="125" rx="140" ry="24" fill="#eef4f7" opacity="0.35" />  
+            <ellipse cx="265" cy="155" rx="145" ry="22" fill="#eef4f7" opacity="0.32" />  
+          </g>  
+  
+          <g id="rain-layer">  
+            <line class="rain-drop" x1="26" y1="0" x2="21" y2="15" />  
+            <line class="rain-drop" x1="58" y1="0" x2="53" y2="15" />  
+            <line class="rain-drop" x1="90" y1="0" x2="85" y2="15" />  
+            <line class="rain-drop" x1="122" y1="0" x2="117" y2="15" />  
+            <line class="rain-drop" x1="154" y1="0" x2="149" y2="15" />  
+            <line class="rain-drop" x1="186" y1="0" x2="181" y2="15" />  
+            <line class="rain-drop" x1="218" y1="0" x2="213" y2="15" />  
+            <line class="rain-drop" x1="250" y1="0" x2="245" y2="15" />  
+            <line class="rain-drop" x1="282" y1="0" x2="277" y2="15" />  
+            <line class="rain-drop" x1="314" y1="0" x2="309" y2="15" />  
+            <line class="rain-drop" x1="342" y1="0" x2="337" y2="15" />  
+            <line class="rain-drop" x1="42" y1="0" x2="37" y2="15" />  
+            <line class="rain-drop" x1="106" y1="0" x2="101" y2="15" />  
+            <line class="rain-drop" x1="170" y1="0" x2="165" y2="15" />  
+            <line class="rain-drop" x1="234" y1="0" x2="229" y2="15" />  
+            <line class="rain-drop" x1="298" y1="0" x2="293" y2="15" />  
+          </g>  
+  
+          <g id="snow-layer">  
+            <circle class="snow-flake" cx="24" cy="0" r="2.7" />  
+            <circle class="snow-flake" cx="56" cy="0" r="2.2" />  
+            <circle class="snow-flake" cx="88" cy="0" r="3.1" />  
+            <circle class="snow-flake" cx="122" cy="0" r="2.3" />  
+            <circle class="snow-flake" cx="154" cy="0" r="2.8" />  
+            <circle class="snow-flake" cx="186" cy="0" r="2.1" />  
+            <circle class="snow-flake" cx="218" cy="0" r="2.7" />  
+            <circle class="snow-flake" cx="250" cy="0" r="2.3" />  
+            <circle class="snow-flake" cx="282" cy="0" r="3.0" />  
+            <circle class="snow-flake" cx="314" cy="0" r="2.4" />  
+            <circle class="snow-flake" cx="344" cy="0" r="2.6" />  
+            <circle class="snow-flake" cx="40" cy="0" r="2.0" />  
+            <circle class="snow-flake" cx="106" cy="0" r="2.5" />  
+            <circle class="snow-flake" cx="172" cy="0" r="2.4" />  
+            <circle class="snow-flake" cx="236" cy="0" r="2.9" />  
+            <circle class="snow-flake" cx="300" cy="0" r="2.2" />  
+          </g>  
+        </svg>  
+      </div>  
+  
+      <div class="status-content">  
+        <div class="badge-row">  
+          <span class="badge"><span class="dot"></span> <span id="risk-label">Gassi-Wetter: Optimal</span></span>  
+        </div>  
+        <div class="status-headline" id="risk-headline">Beste Bedingungen für eine große Runde</div>  
+        <div class="status-reason" id="risk-reason">Angenehme Temperaturen ohne Hitze- oder Froststress – ideal für Bewegung und Schnüffeln.</div>  
+        <div class="advice-box">  
+          <div class="advice-row" id="advice-sensitive"><strong>Welpe, Senior &amp; Kurzschnauze:</strong> --</div>  
+          <div class="advice-row" id="advice-active"><strong>Gesunder, aktiver Hund:</strong> --</div>  
+          <div class="advice-row" id="advice-coat"><strong>Mantel / Pfotenschutz:</strong> --</div>  
+        </div>  
+      </div>  
+    </section>  
+  
+    <section class="info-card">  
+      <div class="info-head">  
+        <span class="info-title">🐕 Gassi-Empfehlung</span>  
+        <span class="info-badge state-low" id="walk-badge">Hoch</span>  
+      </div>  
+      <div class="walk-thumb-row">  
+        <span class="walk-thumb-icon" id="walk-thumb-icon">👍</span>  
+        <div>  
+          <div class="walk-thumb-title" id="walk-thumb-title">Daumen hoch – perfektes Gassi-Wetter</div>  
+          <div class="walk-thumb-sub" id="walk-thumb-sub">Temperatur, Boden &amp; Wetter passen</div>  
+        </div>  
+      </div>  
+      <div class="info-note" id="walk-detail-note">Asphalt-Hitze, Frost/Streusalz, Gewitter und Parasiten werden live berücksichtigt.</div>  
+    </section>  
+  
+    <section class="weather-grid">  
+      <div class="weather-box">  
+        <div class="weather-label">Aktuelle Temperatur</div>  
+        <div class="weather-value" id="temp-now">-- °C</div>  
+        <div class="weather-sub" id="temp-min">Nachttiefstwert: -- °C</div>  
+      </div>  
+      <div class="weather-box">  
+        <div class="weather-label">Wetterlage &amp; Sonne</div>  
+        <div class="weather-value" id="weather-desc">--</div>  
+        <div class="weather-sub" id="cloud-cover">Bewölkung: -- %</div>  
+      </div>  
+      <div class="weather-box">  
+        <div class="weather-label">Niederschlag</div>  
+        <div class="weather-value" id="precip-now">-- mm</div>  
+        <div class="weather-sub" id="humidity-now">Luftfeuchte: -- %</div>  
+      </div>  
+      <div class="weather-box">  
+        <div class="weather-label">Wind &amp; Ortszeit</div>  
+        <div class="weather-value" id="wind-now">-- km/h</div>  
+        <div class="weather-sub" id="day-phase">Ortszeit: --:-- Uhr</div>  
+      </div>  
+    </section>  
+  
+    <section class="info-card">  
+      <div class="info-head">  
+        <span class="info-title">💡 Wusstest du schon?</span>  
+        <button type="button" id="next-fact-btn" style="padding: 3px 9px; font-size: 0.74rem;">Nächster Fakt ↻</button>  
+      </div>  
+      <div class="fact-text" id="dog-fact-text">Lade Hundewissen…</div>  
+    </section>  
+  
+    <section class="info-card">  
+      <div class="info-head">  
+        <span class="info-title">🐾 Pfoten- &amp; Boden-Check</span>  
+        <span class="info-badge state-low" id="paw-badge">Unauffällig</span>  
+      </div>  
+      <div class="info-note" id="paw-note">Prüft Asphalt-Hitze im Sommer sowie Eis, Schnee und Streusalz im Winter.</div>  
+    </section>  
+  
+    <section class="info-card">  
+      <div class="info-head">  
+        <span class="info-title">⚠️ Saisonale Gefahren &amp; Giftiges (Hund)</span>  
+        <span class="info-badge" id="hazard-month-badge">Monat</span>  
+      </div>  
+      <div class="hazard-list" id="seasonal-hazard-list"></div>  
+      <div class="info-note">Aktuelle Gefahren auf der Gassi-Runde &amp; im Alltag inkl. typischer Symptome.</div>  
+    </section>  
+  
+    <section class="info-card">  
+      <div class="info-head">  
+        <span class="info-title">🕒 Tagesverlauf (nächste Stunden)</span>  
+        <span class="info-badge" id="wind-hint-badge">Wind ruhig</span>  
+      </div>  
+      <div class="hourly-strip" id="hourly-strip"></div>  
+      <div class="info-note" id="wind-ground-note">Wege, Pfützen und Wind werden mit den aktuellen Daten geprüft.</div>  
+    </section>  
+  
+    <section class="info-card">  
+      <div class="info-head">  
+        <span class="info-title">⏱️ Gassi-Runden-Timer</span>  
+        <span class="info-badge" id="timer-last">Letzte Runde: --</span>  
+      </div>  
+      <div class="timer-row">  
+        <span class="timer-display" id="timer-display">00:00:00</span>  
+        <div class="btn-group">  
+          <button type="button" id="timer-toggle-btn">Start</button>  
+          <button type="button" id="timer-reset-btn">Reset</button>  
+        </div>  
+      </div>  
+    </section>  
+  
+    <section class="info-card">  
+      <div class="info-head">  
+        <span class="info-title">🦟 Zecken, Grasmilben &amp; Umwelt-Radar</span>  
+        <span class="info-badge" id="pest-overall">Lade…</span>  
+      </div>  
+      <div class="pest-list" id="pest-tags"></div>  
+      <div class="info-note" id="pest-note">Wetter- und saisonabhängige Einschätzung für Wiese, Wald &amp; Gewässer.</div>  
+    </section>  
+  
+    <section class="trend-card">  
+      <div class="trend-head">  
+        <span class="trend-title">Belastungs-Trend (alle 30 Min.)</span>  
+        <span class="trend-sub" id="trend-place">Wittingen</span>  
+      </div>  
+      <div class="chart-box">  
+        <canvas id="trendChart"></canvas>  
+      </div>  
+    </section>  
+  
+    <section class="info-card">  
+      <div class="info-head">  
+        <span class="info-title">📝 Gassi- &amp; Hunde-Merker</span>  
+        <span class="info-badge" id="note-status">Gespeichert</span>  
+      </div>  
+      <input type="text" class="note-input" id="dog-note-input" placeholder="Z. B. Kotbeutel mitnehmen, Zecken-Check, Wasserflasche…" />  
+    </section>  
+  
+    <section class="demo-bar">  
+      <div class="demo-title">Ansicht &amp; Animation testen (Vorschau der 3 Stufen):</div>  
+      <div class="demo-buttons">  
+        <button type="button" onclick="applyPreview('low')">🟢 Optimal</button>  
+        <button type="button" onclick="applyPreview('mid')">🟡 Mit Bedacht</button>  
+        <button type="button" onclick="applyPreview('high')">🔴 Belastend</button>  
+      </div>  
+    </section>  
+  
+    <p class="disclaimer">  
+      <span class="copyright-line">© 2026 Rocco Campagna · Gassi-App · Alle Rechte vorbehalten.</span>  
+      Hinweis: Wetterbasierte Orientierungshilfe – ersetzt keine tierärztliche Beratung oder Beurteilung deines individuellen Hundes.  
+    </p>  
+  </main>  
+  
+  <script>  
+    /* Copyright (c) 2026 Rocco Campagna - Alle Rechte vorbehalten */  
+    const STORAGE_KEY = "gassi_stress_30m_v1";  
+    const NOTE_KEY = "gassi_dog_note_v1";  
+    const TIMER_KEY = "gassi_walk_timer_v1";  
+    const STEP_MS = 30 * 60 * 1000;  
+  
+    const PRESETS = {  
+      wittingen: { lat: 52.7286, lon: 10.7414, name: "Wittingen" },  
+      forest: { lat: 52.695, lon: 10.79, name: "Waldrunde" }  
+    };  
+  
+    const DOG_FACTS = [  
+      "Wusstest du, dass Hunde bis zu 300 Millionen Riechzellen besitzen? Beim Menschen sind es nur rund 5 Millionen – deshalb ist Schnüffeln für Hunde geistige Höchstleistung.",  
+      "Wusstest du, dass 15 Minuten intensives Schnüffeln einen Hund oft genauso auslasten wie eine lange Laufrunde? Nasenarbeit fordert das Gehirn enorm.",  
+      "Wusstest du, dass Hunde hauptsächlich über das Hecheln und über die Schweißdrüsen an den Pfotenballen Wärme abgeben?",  
+      "Wusstest du, dass dunkler Asphalt schon bei 25 °C Lufttemperatur in der prallen Sonne über 50 °C heiß werden kann? Mit dem 7-Sekunden-Handrücken-Test prüfst du den Boden sofort.",  
+      "Wusstest du, dass der Nasenspiegel eines Hundes meist feucht ist, weil Duftpartikel an einer feuchten Oberfläche viel besser haften bleiben?",  
+      "Wusstest du, dass jedes Hundenase-Muster so einzigartig ist wie ein menschlicher Fingerabdruck?",  
+      "Wusstest du, dass Hunde nicht rot-grün wie wir sehen, sondern vor allem Blau- und Gelbtöne unterscheiden können?",  
+      "Wusstest du, dass Hunde in der Dämmerung deutlich besser sehen als Menschen? Eine lichtreflektierende Schicht im Auge (Tapetum lucidum) verstärkt schwaches Restlicht.",  
+      "Wusstest du, dass Hunde über 100 verschiedene Gesichtsausdrücke zeigen können – vor allem durch Ohrenstellung, Stirnrunzeln und Lefzen?",  
+      "Wusstest du, dass Schwanzwedeln nicht automatisch „freundlich“ bedeutet? Entscheidend sind Höhe, Geschwindigkeit und die gesamte Körperspannung des Hundes.",  
+      "Wusstest du, dass Gähnen, Schnauze lecken oder langsames Blinzeln oft Beschwichtigungssignale sind, mit denen Hunde Stress abbauen?",  
+      "Wusstest du, dass Hunde ihre Nasenlöcher getrennt bewegen können, um genau zu bestimmen, aus welcher Richtung ein Geruch kommt?",  
+      "Wusstest du, dass Hunde beim Trinken ihre Zunge nach hinten wie eine kleine Schöpfkelle einrollen?",  
+      "Wusstest du, dass Welpen mit 28 Milchzähnen starten und erwachsene Hunde später 42 bleibende Zähne haben?",  
+      "Wusstest du, dass ein Hund im Durchschnitt 16 bis 20 Stunden am Tag ruht oder schläft – Welpen und Senioren sogar noch mehr?",  
+      "Wusstest du, dass Hunde beim Träumen leise wuffen, schmatzen oder mit den Pfoten zucken, weil sie Tageserlebnisse verarbeiten?",  
+      "Wusstest du, dass das Gehör eines Hundes etwa viermal so fein ist wie unseres und hohe Frequenzen bis rund 45.000 Hz wahrnimmt?",  
+      "Wusstest du, dass Hunde beim Schütteln nach dem Schwimmen rund 70 % des Wassers in wenigen Sekunden aus dem Fell schleudern?",  
+      "Wusstest du, dass Schokolade wegen des enthaltenen Theobromins für Hunde giftig ist – je dunkler die Schokolade, desto gefährlicher?",  
+      "Wusstest du, dass schon kleine Mengen Weintrauben oder Rosinen bei manchen Hunden zu schwerem Nierenversagen führen können?",  
+      "Wusstest du, dass der Zuckeraustauschstoff Xylit (Birkenzucker) bei Hunden einen lebensgefährlichen Blutzuckerabfall auslösen kann?",  
+      "Wusstest du, dass Hunde nach dem Fressen eine Ruhepause einlegen sollten? Heftiges Toben direkt nach einer großen Mahlzeit begünstigt Magendrehungen.",  
+      "Wusstest du, dass Pfotenballen im Winter durch Streusalz und Splitt austrocknen und rissig werden können? Abspülen nach dem Gassi hilft sofort.",  
+      "Wusstest du, dass Unterwolle im Sommer nicht automatisch „zu warm“ ist? Gut ausgebürstete Unterwolle isoliert sowohl gegen Kälte als auch gegen direkte Hitze.",  
+      "Wusstest du, dass Hunde über ihre Pfoten Duftmarken hinterlassen? Nach dem Geschäft zu scharren verteilt nicht nur Erde, sondern auch ihren eigenen Duft.",  
+      "Wusstest du, dass kurzschnäuzige Rassen (Brachyzephalie) deutlich schlechter über die Nase kühlen können und schon bei moderater Wärme überhitzen?",  
+      "Wusstest du, dass ein entspannt herabhängender oder leicht geöffneter Fang ein gutes Zeichen für innere Ruhe beim Hund ist?",  
+      "Wusstest du, dass Hunde unsere Stimmung anhand von Stimmlage, Körperhaltung und sogar veränderten Körpergerüchen erkennen?",  
+      "Wusstest du, dass gemeinsames ruhiges Gehen und Blickkontakt zwischen Mensch und Hund bei beiden das Bindungshormon Oxytocin ausschüttet?",  
+      "Wusstest du, dass Hunde kein schlechtes Gewissen im menschlichen Sinn haben? Der „schuldbewusste Blick“ ist meist eine Reaktion auf unsere Körpersprache oder Stimmlage.",  
+      "Wusstest du, dass Zecken nicht von Bäumen fallen, sondern meist in Gräsern und Büschen bis etwa 1,5 Meter Höhe warten?",  
+      "Wusstest du, dass ein gründlicher Fell-Check direkt nach dem Spaziergang viele Zecken noch vor dem Festbeißen erwischt?",  
+      "Wusstest du, dass stehende, warme Tümpel im Hochsommer Blaualgen enthalten können, die für Hunde hochgiftig sind?",  
+      "Wusstest du, dass Eicheln und grünes Eichenlaub Gerbsäure (Tannine) enthalten, die bei Hunden Magen-Darm-Probleme auslösen können?",  
+      "Wusstest du, dass Frostschutzmittel (Ethylenglykol) im Winter süßlich schmeckt, aber schon in kleinsten Mengen hochgiftig für Hunde ist?",  
+      "Wusstest du, dass das sogenannte „Zoomen“ (plötzliche wilde Sprint-Runden) oft ein Ventil zum Abbau von aufgestauter Energie oder Aufregung ist?",  
+      "Wusstest du, dass Hunde im Trab am energiesparendsten unterwegs sind? Deshalb wählen sie auf längeren Strecken fast immer diese Gangart.",  
+      "Wusstest du, dass ältere Hunde bei nasskaltem Wind schneller verspannen? Ein gut sitzender Regen- oder Wärmemantel entlastet Rücken und Gelenke.",  
+      "Wusstest du, dass Hunde lieber mehrere kurze, klare Trainingseinheiten mögen als langes Wiederholen derselben Übung?",  
+      "Wusstest du, dass ein leichtes Kopf-Schieflegen oft bedeutet, dass der Hund versucht, ein Geräusch besser zu orten oder dich genauer zu verstehen?",  
+      "Wusstest du, dass Hunde mit ihren Tasthaaren (Vibrissen) an Schnauze und über den Augen Luftströmungen und Hindernisse im Dunkeln spüren?",  
+      "Wusstest du, dass übermäßiges Gras-Fressen manchmal ein Zeichen für Übelkeit oder Übersäuerung sein kann – oder schlicht, weil frische Halme süß schmecken?",  
+      "Wusstest du, dass Pfützen an Feldrändern Düngemittel, Spritzmittel oder Leptospirose-Erreger enthalten können? Frisches Wasser von zu Hause ist immer sicherer.",  
+      "Wusstest du, dass Hunde eine innere Uhr haben? Sie merken sich Fütterungs- und Gassi-Zeiten erstaunlich genau über Tagesabläufe und Lichtverhältnisse.",  
+      "Wusstest du, dass ein locker durchhängende Leine für den Hund ein völlig anderes Laufgefühl bedeutet als ständiger Zug am Halsband oder Geschirr?",  
+      "Wusstest du, dass Hunde in einer neuen Umgebung oft erst einmal stehen bleiben und die Luft „lesen“, bevor sie loslaufen?",  
+      "Wusstest du, dass Kauen bei Hunden Endorphine freisetzt und dadurch nachweislich beruhigend wirkt?",  
+      "Wusstest du, dass Grannen (getrocknete Ähren von Wildgräsern) im Sommer leicht in Pfoten, Ohren oder Nase wandern können? Nach Feldrunden kurz kontrollieren!",  
+      "Wusstest du, dass Hunde bei Gewitter oft nicht nur den Donner hören, sondern schon vorher Luftdruckänderungen und statische Aufladung spüren?",  
+      "Wusstest du, dass klare Rituale und Verlässlichkeit im Alltag unsicheren Hunden enorm viel Selbstvertrauen geben?",  
+      "Wusstest du, dass die beste Gassi-Runde nicht immer die längste sein muss, sondern die, auf der dein Hund in Ruhe die Welt erschnüffeln darf?"  
+    ];  
+  
+    const DOG_HAZARDS = [  
+      { name: "Giftköder / Rattengift & Schneckenkorn", months: [1,2,3,4,5,6,7,8,9,10,11,12], risk: "extreme", riskLabel: "Extrem", symptoms: "Unruhe, Erbrechen, blasser Zahnfleischrand, Zittern, Krämpfe, Blutungen" },  
+      { name: "Schokolade, Weintrauben, Rosinen & Xylit", months: [1,2,3,4,5,6,7,8,9,10,11,12], risk: "extreme", riskLabel: "Extrem", symptoms: "Erbrechen, Durchfall, Herzrasen, Zittern, Schwäche, Nieren-/Leberversagen" },  
+      { name: "Eibe, Fingerhut & Maiglöckchen", months: [1,2,3,4,5,6,7,8,9,10,11,12], risk: "extreme", riskLabel: "Extrem", symptoms: "Starkes Speicheln, Erbrechen, Durchfall, Herzrhythmusstörungen, Taumeln" },  
+      { name: "Frostschutzmittel (Ethylenglykol)", months: [1,2,3,11,12], risk: "extreme", riskLabel: "Extrem", symptoms: "Torkelnder Gang („wie betrunken“), starker Durst, Erbrechen, Nierenversagen" },  
+      { name: "Streusalz & Splitt auf Wegen", months: [1,2,3,11,12], risk: "high", riskLabel: "Hoch", symptoms: "Pfotenlecken, Humpeln, rissige Ballen; bei Ablecken Magenreizung & Erbrechen" },  
+      { name: "Frühlingsblüher (Narzisse, Tulpe, Krokus)", months: [2,3,4,5], risk: "high", riskLabel: "Hoch", symptoms: "Speicheln, Erbrechen, Bauchschmerzen, Durchfall, Kreislaufschwäche" },  
+      { name: "Dünger & Pflanzenschutz auf Feldern", months: [3,4,5,6,7,8,9,10], risk: "high", riskLabel: "Hoch", symptoms: "Speicheln, Erbrechen, Durchfall, Zittern nach Fressen oder Pfützentrinken" },  
+      { name: "Eichenprozessionsspinner (Brennhaare)", months: [5,6,7,8,9], risk: "extreme", riskLabel: "Extrem", symptoms: "Schwellung an Schnauze/Zunge, starkes Speicheln, Juckreiz, Atemnot" },  
+      { name: "Blaualgen in warmen stehenden Gewässern", months: [6,7,8,9], risk: "extreme", riskLabel: "Extrem", symptoms: "Erbrechen, Durchfall, Zittern, Krämpfe, Atemnot kurz nach dem Baden/Trinken" },  
+      { name: "Getrocknete Grannen (Feld & Wiese)", months: [6,7,8,9], risk: "high", riskLabel: "Hoch", symptoms: "Plötzliches Kopfschütteln, Niesen, Pfotenlecken oder Schwellung zwischen Zehen" },  
+      { name: "Eicheln, Kastanien & Pilze", months: [8,9,10,11], risk: "high", riskLabel: "Hoch", symptoms: "Erbrechen, Bauchschmerzen, Durchfall oder Darmverschluss (Kastanien)" },  
+      { name: "Pfützen & abgestandenes Wasser", months: [4,5,6,7,8,9,10], risk: "low", riskLabel: "Mittel/Gering", symptoms: "Magen-Darm-Verstimmung, Giardien oder Leptospirose-Risiko" }  
+    ];  
+  
+    const MONTH_NAMES = ["", "Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];  
+  
+    let currentCoords = { ...PRESETS.wittingen };  
+    let currentTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Berlin";  
+    let trendChart = null;  
+    let lastFactIndex = -1;  
+    let lastCoatAdvice = "Wird anhand der aktuellen Wetterdaten berechnet…";  
+    let lastDayPhaseLabel = "Tag";  
+    let lastWeatherFlags = {  
+      isNight: false,  
+      isTwilight: false,  
+      isOvercast: false,  
+      isFoggy: false,  
+      isRaining: false,  
+      isSnowing: false,  
+      isFrost: false  
+    };  
+  
+    let timerState = { running: false, startedAt: null, elapsedMs: 0, lastFinishedMs: 0 };  
+    try {  
+      const savedTimer = JSON.parse(localStorage.getItem(TIMER_KEY) || "null");  
+      if (savedTimer && typeof savedTimer === "object") timerState = { ...timerState, ...savedTimer };  
+    } catch (e) {}  
+  
+    const ADVICE_BY_LEVEL = {  
+      low: {  
+        sensitive: "Beste Zeit für entspannte Runden, Schnüffelspiele und gleichmäßige Bewegung.",  
+        active: "Große Runden, Apportieren und längere Wald- oder Feldwege problemlos möglich."  
+      },  
+      mid: {  
+        sensitive: "Runde etwas kürzer halten, Tempo anpassen und bei Nässe/Kälte auf Pausen achten.",  
+        active: "Gut machbar – bei Wärme Schattenwege wählen und Wasser einpacken."  
+      },  
+      high: {  
+        sensitive: "Nur kurze Löserunden im Schatten bzw. warm eingepackt; Anstrengung vermeiden.",  
+        active: "Spaziergang auf kühle Morgen-/Abendstunden legen bzw. bei Unwetter/Extremwetter abkürzen."  
+      }  
+    };  
+  
+    function getPlaceTimeParts(tz) {  
+      const now = new Date();  
+      try {  
+        const parts = new Intl.DateTimeFormat("de-DE", {  
+          timeZone: tz,  
+          year: "numeric",  
+          month: "numeric",  
+          day: "numeric",  
+          hour: "2-digit",  
+          minute: "2-digit",  
+          second: "2-digit",  
+          hour12: false  
+        }).formatToParts(now);  
+  
+        const map = {};  
+        for (const p of parts) {  
+          if (p.type !== "literal") map[p.type] = p.value;  
+        }  
+        const hourNum = parseInt(map.hour, 10) % 24;  
+        const monthNum = parseInt(map.month, 10);  
+        return {  
+          hhmm: `${String(hourNum).padStart(2, "0")}:${map.minute}`,  
+          hhmmss: `${String(hourNum).padStart(2, "0")}:${map.minute}:${map.second}`,  
+          hour: hourNum,  
+          month: monthNum  
+        };  
+      } catch (e) {  
+        return {  
+          hhmm: now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }),  
+          hhmmss: now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),  
+          hour: now.getHours(),  
+          month: now.getMonth() + 1  
+        };  
+      }  
+    }  
+  
+    function updatePlaceClock() {  
+      const info = getPlaceTimeParts(currentTimezone);  
+      const clockEl = document.getElementById("place-clock");  
+      if (clockEl) {  
+        clockEl.textContent = ` · Ortszeit: ${info.hhmmss} Uhr`;  
+      }  
+      const phaseEl = document.getElementById("day-phase");  
+      if (phaseEl) {  
+        phaseEl.textContent = `Ortszeit: ${info.hhmm} Uhr · ${lastDayPhaseLabel}`;  
+      }  
+    }  
+  
+    setInterval(updatePlaceClock, 1000);  
+    updatePlaceClock();  
+  
+    function showRandomFact() {  
+      let idx;  
+      do {  
+        idx = Math.floor(Math.random() * DOG_FACTS.length);  
+      } while (idx === lastFactIndex && DOG_FACTS.length > 1);  
+      lastFactIndex = idx;  
+      document.getElementById("dog-fact-text").textContent = DOG_FACTS[idx];  
+    }  
+  
+    document.getElementById("next-fact-btn").addEventListener("click", showRandomFact);  
+  
+    function weatherCodeToText(code) {  
+      if (code === 0) return "Klar";  
+      if ([1, 2].includes(code)) return "Heiter / leicht bewölkt";  
+      if (code === 3) return "Bedeckt";  
+      if ([45, 48].includes(code)) return "Nebel";  
+      if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) return "Regen";  
+      if ([71, 73, 75, 77, 85, 86].includes(code)) return "Schnee / Frost";  
+      if ([95, 96, 99].includes(code)) return "Gewitter";  
+      return "Wechselhaft";  
+    }  
+  
+    function evaluateWalkRecommendation({ tempNow, cloudCover, precip, wind, weatherCode, month }) {  
+      const isStormOrThunder = precip >= 3.5 || wind >= 42 || [95, 96, 99].includes(weatherCode);  
+      const isExtremeHeat = tempNow >= 28 || (tempNow >= 25 && cloudCover < 35);  
+      const isExtremeCold = tempNow <= -10;  
+  
+      const tickRisk = tempNow >= 10 && month >= 3 && month <= 11 ? "hoch" : tempNow >= 6 ? "mäßig" : "gering";  
+  
+      if (isStormOrThunder || isExtremeHeat || isExtremeCold) {  
+        return {  
+          thumb: "👎",  
+          badge: "Runter",  
+          badgeClass: "state-high",  
+          title: "Daumen runter – nur kurze Löserunde",  
+          sub: isExtremeHeat ? "Hitze & heißer Asphalt – Überhitzungsgefahr!" : isStormOrThunder ? "Sturm, Starkregen oder Gewitter" : "Starker Frost – Pfoten & Atemwege schützen",  
+          detail: `Zecken-Aktivität: ${tickRisk}. Jetzt nur kurz lösen lassen und große Runden verschieben.`  
+        };  
+      }  
+  
+      const isMiddle = tempNow >= 22 || tempNow <= 0 || wind >= 24 || precip >= 0.3 || [45, 48, 71, 73, 75, 77, 85, 86].includes(weatherCode);  
+  
+      if (isMiddle) {  
+        return {  
+          thumb: "✋",  
+          badge: "Mitte",  
+          badgeClass: "state-mid",  
+          title: "Daumen Mitte – Runde anpassen",  
+          sub: tempNow >= 22 ? "Schattenwege wählen & Wasser mitnehmen" : tempNow <= 0 ? "Frost / Streusalz auf Wegen beachten" : "Nässe oder Wind einplanen",  
+          detail: `Zecken-Aktivität: ${tickRisk}. Tempo und Dauer auf Hund, Fell und Untergrund abstimmen.`  
+        };  
+      }  
+  
+      return {  
+        thumb: "👍",  
+        badge: "Hoch",  
+        badgeClass: "state-low",  
+        title: "Daumen hoch – perfektes Gassi-Wetter",  
+        sub: "Angenehme Temperatur, guter Boden & frische Luft",  
+        detail: `Zecken-Aktivität: ${tickRisk}. Ideales Wetter für eine ausgedehnte Schnüffel- und Bewegungsrunde.`  
+      };  
+    }  
+  
+    function renderWalkRecommendation(walk) {  
+      document.getElementById("walk-thumb-icon").textContent = walk.thumb;  
+      document.getElementById("walk-thumb-title").textContent = walk.title;  
+      document.getElementById("walk-thumb-sub").textContent = walk.sub;  
+      document.getElementById("walk-detail-note").textContent = walk.detail;  
+      const badge = document.getElementById("walk-badge");  
+      badge.textContent = walk.badge;  
+      badge.className = `info-badge ${walk.badgeClass}`;  
+    }  
+  
+    function renderSeasonalHazards(month) {  
+      document.getElementById("hazard-month-badge").textContent = MONTH_NAMES[month] || "";  
+      const listEl = document.getElementById("seasonal-hazard-list");  
+      const matches = DOG_HAZARDS.filter((h) => h.months.includes(month));  
+  
+      listEl.innerHTML = matches  
+        .map((h) => {  
+          const itemClass = h.risk === "extreme" ? "hazard-item risk-extreme" : h.risk === "high" ? "hazard-item risk-high" : "hazard-item";  
+          const pillClass = h.risk === "extreme" ? "hazard-risk-pill pill-extreme" : h.risk === "high" ? "hazard-risk-pill pill-high" : "hazard-risk-pill pill-low";  
+          return `  
+            <div class="${itemClass}">  
+              <div class="hazard-top">  
+                <span>${h.name}</span>  
+                <span class="${pillClass}">${h.riskLabel}</span>  
+              </div>  
+              <div class="hazard-sym">Warnzeichen: ${h.symptoms}</div>  
+            </div>  
+          `;  
+        })  
+        .join("");  
+    }  
+  
+    function evaluateCoatAndPaws({ tempNow, cloudCover, precip, wind, weatherCode }) {  
+      const isRainy = precip >= 0.2 || [51, 53, 55, 61, 63, 65, 80, 81, 82, 95, 96, 99].includes(weatherCode);  
+      const isSnow = [71, 73, 75, 77, 85, 86].includes(weatherCode);  
+      const isSunny = cloudCover < 45;  
+  
+      if (tempNow >= 25 && isSunny) {  
+        return "Asphalt-Check! 7 Sekunden Handrücken auf den Boden – zu heiß = nur Grünstreifen/Wald, Kühlweste & Wasser mitnehmen.";  
+      }  
+  
+      if (tempNow <= 0) {  
+        return isSnow || isRainy  
+          ? "Pfotenbalsam vor & lauwarmes Abspülen nach dem Gassi (Streusalz/Eis). Für kleine, alte oder kurzhaarige Hunde Wintermantel."  
+          : "Pfoten vor Streusalz schützen; Hunde ohne Unterwolle, Welpen und Senioren warm einpacken.";  
+      }  
+  
+      if (tempNow <= 7) {  
+        if (isRainy || wind >= 20) {  
+          return "Nasskaltes Wetter: Regen-/Übergangsmantel für Hunde ohne Unterwolle, Senioren oder Gelenkpatienten sinnvoll; danach gut abtrocknen.";  
+        }  
+        return "Kühl & trocken: Gesunde Hunde mit Unterwolle brauchen meist nichts; Kurzhaar-Rassen und Senioren profitieren von einem leichten Mantel.";  
+      }  
+  
+      if (isRainy) {  
+        return "Regenmantel optional für langhaarige oder kälteempfindliche Hunde; Pfoten und Bauch nach der Runde trocken reiben.";  
+      }  
+  
+      return "Kein Mantel oder besonderer Pfotenschutz nötig – unkomplizierte Bedingungen.";  
+    }  
+  
+    function renderPawCheck({ tempNow, cloudCover, precip, weatherCode }) {  
+      const badge = document.getElementById("paw-badge");  
+      const note = document.getElementById("paw-note");  
+      const isSunny = cloudCover < 45;  
+      const isSnow = [71, 73, 75, 77, 85, 86].includes(weatherCode);  
+  
+      if ((tempNow >= 26 && isSunny) || tempNow >= 29) {  
+        badge.textContent = "Heißer Asphalt!";  
+        badge.className = "info-badge state-high";  
+        note.textContent = `Bei ${tempNow.toFixed(1)} °C und Sonne heizt sich Asphalt auf über 50 °C auf (Verbrennungsgefahr!). Handrücken-Test machen und auf Wiese oder Waldboden ausweichen.`;  
+        return;  
+      }  
+  
+      if (tempNow >= 22 && isSunny) {  
+        badge.textContent = "Asphalt prüfen";  
+        badge.className = "info-badge state-mid";  
+        note.textContent = `Sonniger Asphalt kann bereits unangenehm heiß werden. Lieber schattige Wege oder weiche Naturböden wählen.`;  
+        return;  
+      }  
+  
+      if (tempNow <= 0 || isSnow) {  
+        badge.textContent = "Frost & Streusalz";  
+        badge.className = "info-badge state-mid";  
+        note.textContent = `Bei ${tempNow.toFixed(1)} °C drohen Eisklumpen zwischen den Zehen und Reizungen durch Streusalz. Pfoten nach der Runde kurz abspülen und eincremen.`;  
+        return;  
+      }  
+  
+      if (precip >= 0.4) {  
+        badge.textContent = "Nass / Matschig";  
+        badge.className = "info-badge state-low";  
+        note.textContent = "Feuchte Wege: Nach der Runde Pfotenzwischenräume kurz trocknen und auf kleine Steinchen kontrollieren.";  
+        return;  
+      }  
+  
+      badge.textContent = "Ideal";  
+      badge.className = "info-badge state-low";  
+      note.textContent = "Angenehme Bodentemperatur ohne Hitze- oder Frostbelastung – perfekt für alle Untergründe.";  
+    }  
+  
+    function renderGroundAndWind({ tempNow, precip, recentPrecipSum, wind }) {  
+      const badge = document.getElementById("wind-hint-badge");  
+      if (wind >= 35) {  
+        badge.textContent = "Starke Böen";  
+      } else if (wind >= 20) {  
+        badge.textContent = "Spürbarer Wind";  
+      } else {  
+        badge.textContent = "Wind ruhig";  
+      }  
+  
+      let pathText = "Wege: gut begehbar.";  
+      if (tempNow <= 0 && recentPrecipSum < 2) {  
+        pathText = "Wege: stellenweise überfroren/glatt – auf rutschfeste Schuhe achten.";  
+      } else if (precip >= 0.5 || recentPrecipSum >= 8) {  
+        pathText = "Wege: feucht bis matschig (Handtuch für Pfoten bereitlegen).";  
+      }  
+  
+      const windText = wind >= 28  
+        ? "Im Wald auf herabfallende Äste achten."  
+        : "Ruhige Luftbedingungen.";  
+  
+      document.getElementById("wind-ground-note").textContent = `${pathText} ${windText}`;  
+    }  
+  
+    function renderHourly(hourly, currentIsoTime) {  
+      const strip = document.getElementById("hourly-strip");  
+      if (!hourly || !Array.isArray(hourly.time) || !hourly.temperature_2m) {  
+        strip.innerHTML = "";  
+        return;  
+      }  
+  
+      const startHourPrefix = currentIsoTime ? currentIsoTime.slice(0, 13) : "";  
+      let startIndex = hourly.time.findIndex((t) => t.slice(0, 13) >= startHourPrefix);  
+      if (startIndex < 0) startIndex = 0;  
+  
+      const cards = [];  
+      for (let i = startIndex; i < hourly.time.length && cards.length < 4; i++) {  
+        const hhmm = hourly.time[i].slice(11, 16);  
+        const temp = Number(hourly.temperature_2m[i]).toFixed(0);  
+        const p = Number(hourly.precipitation && hourly.precipitation[i] ? hourly.precipitation[i] : 0);  
+        const w = Math.round(Number(hourly.wind_speed_10m && hourly.wind_speed_10m[i] ? hourly.wind_speed_10m[i] : 0));  
+        const sub = p >= 0.2 ? `${p.toFixed(1)} mm` : `${w} km/h`;  
+        cards.push(`  
+          <div class="hour-box">  
+            <span class="hour-time">${hhmm}</span>  
+            <span class="hour-temp">${temp} °C</span>  
+            <span class="hour-sub">${sub}</span>  
+          </div>  
+        `);  
+      }  
+      strip.innerHTML = cards.join("");  
+    }  
+  
+    function evaluateWalkStress({ tempNow, cloudCover, precip, wind, weatherCode }) {  
+      const isSunny = cloudCover < 45;  
+      const isThunderOrStorm = [95, 96, 99].includes(weatherCode) || wind >= 42 || precip >= 3.5;  
+  
+      if (isThunderOrStorm) {  
+        return {  
+          level: "high",  
+          score: 90,  
+          label: "Gassi-Belastung: Hoch (Unwetter)",  
+          headline: "Sturm, Starkregen oder Gewitter",  
+          reason: `Bei ${Math.round(wind)} km/h Wind und ${precip.toFixed(1)} mm Niederschlag lieber nur ganz kurz vor die Tür gehen.`  
+        };  
+      }  
+  
+      if (tempNow >= 27 || (tempNow >= 24 && isSunny)) {  
+        return {  
+          level: "high",  
+          score: 88,  
+          label: "Gassi-Belastung: Hoch (Hitze)",  
+          headline: "Hitze & heißer Asphalt – Vorsicht!",  
+          reason: `${tempNow.toFixed(1)} °C mit viel Sonne (${100 - cloudCover} %): Überhitzungsgefahr und heißer Boden – auf Schatten & kühle Stunden ausweichen.`  
+        };  
+      }  
+  
+      if (tempNow <= -8) {  
+        return {  
+          level: "high",  
+          score: 82,  
+          label: "Gassi-Belastung: Hoch (Starker Frost)",  
+          headline: "Eisige Kälte – Runden kurz halten",  
+          reason: `${tempNow.toFixed(1)} °C belasten Pfoten und Atemwege. Kurze, aktive Runden und Pfotenschutz einplanen.`  
+        };  
+      }  
+  
+      if (tempNow >= 21 || tempNow <= 1 || wind >= 24 || precip >= 0.3) {  
+        return {  
+          level: "mid",  
+          score: 55,  
+          label: "Gassi-Belastung: Mittel",  
+          headline: "Gut machbar – Runde leicht anpassen",  
+          reason: `Bei ${tempNow.toFixed(1)} °C, ${Math.round(wind)} km/h Wind und ${precip.toFixed(1)} mm Niederschlag auf Tempo, Schatten bzw. Nässeschutz achten.`  
+        };  
+      }  
+  
+      return {  
+        level: "low",  
+        score: 22,  
+        label: "Gassi-Belastung: Gering",  
+        headline: "Optimales Gassi-Wetter",  
+        reason: `Milde ${tempNow.toFixed(1)} °C und ruhiges Wetter (${Math.round(wind)} km/h) – perfekt für eine ausgiebige Schnüffelrunde.`  
+      };  
+    }  
+  
+    function evaluateDogPests({ lat, tempNow, humidity, wind, precip, recentPrecipSum, month }) {  
+      const isSouthern = lat < 0;  
+      const effectiveMonth = isSouthern ? ((month + 5) % 12) + 1 : month;  
+      const isWindy = wind >= 22;  
+      const isHeavyRain = precip >= 2.0;  
+  
+      let zecken = "Inaktiv";  
+      let zeckenState = "low";  
+      if (tempNow >= 10 && effectiveMonth >= 3 && effectiveMonth <= 11) {  
+        zecken = "Hoch";  
+        zeckenState = "high";  
+      } else if (tempNow >= 6) {  
+        zecken = "Mäßig";  
+        zeckenState = "mid";  
+      }  
+  
+      let grasmilben = "Inaktiv";  
+      let grasmilbenState = "low";  
+      if (tempNow >= 16 && effectiveMonth >= 7 && effectiveMonth <= 10 && !isHeavyRain) {  
+        grasmilben = "Hoch (Wiese)";  
+        grasmilbenState = "high";  
+      } else if (tempNow >= 12 && effectiveMonth >= 6 && effectiveMonth <= 11) {  
+        grasmilben = "Mäßig";  
+        grasmilbenState = "mid";  
+      }  
+  
+      let eps = "Inaktiv";  
+      let epsState = "low";  
+      if (effectiveMonth >= 5 && effectiveMonth <= 8 && tempNow >= 15) {  
+        eps = "Achtung (Eichen)";  
+        epsState = "high";  
+      } else if ([4, 9].includes(effectiveMonth) && tempNow >= 12) {  
+        eps = "Vereinzelt";  
+        epsState = "mid";  
+      }  
+  
+      let blaualgen = "Unauffällig";  
+      let blaualgenState = "low";  
+      if (tempNow >= 23 && effectiveMonth >= 6 && effectiveMonth <= 9 && recentPrecipSum < 10) {  
+        blaualgen = "Prüfen (Tümpel)";  
+        blaualgenState = "high";  
+      } else if (tempNow >= 19 && effectiveMonth >= 6 && effectiveMonth <= 9) {  
+        blaualgen = "Möglich";  
+        blaualgenState = "mid";  
+      }  
+  
+      let muecken = "Inaktiv";  
+      let mueckenState = "low";  
+      if (tempNow >= 14 && (humidity >= 68 || recentPrecipSum >= 5) && !isWindy && effectiveMonth >= 4 && effectiveMonth <= 10) {  
+        muecken = "Hoch";  
+        mueckenState = "high";  
+      } else if (tempNow >= 10 && effectiveMonth >= 3 && effectiveMonth <= 11) {  
+        muecken = "Mäßig";  
+        mueckenState = "mid";  
+      }  
+  
+      let grannen = "Inaktiv";  
+      let grannenState = "low";  
+      if (effectiveMonth >= 6 && effectiveMonth <= 9 && recentPrecipSum < 12) {  
+        grannen = "Hoch (Feldrand)";  
+        grannenState = "high";  
+      } else if ([5, 10].includes(effectiveMonth)) {  
+        grannen = "Vereinzelt";  
+        grannenState = "mid";  
+      }  
+  
+      const items = [  
+        { name: "Zecken", status: zecken, state: zeckenState },  
+        { name: "Grasmilben", status: grasmilben, state: grasmilbenState },  
+        { name: "Eichenprozessionsspinner", status: eps, state: epsState },  
+        { name: "Blaualgen", status: blaualgen, state: blaualgenState },  
+        { name: "Getrocknete Grannen", status: grannen, state: grannenState },  
+        { name: "Mücken", status: muecken, state: mueckenState }  
+      ];  
+  
+      const highCount = items.filter((i) => i.state === "high").length;  
+      const midCount = items.filter((i) => i.state === "mid").length;  
+  
+      let overall = "Kaum Aktivität";  
+      let note = "Kühle Witterung hält Zecken, Milben und Umweltgefahren aktuell weitgehend ruhig.";  
+      if (highCount >= 2) {  
+        overall = "Erhöhte Aufmerksamkeit";  
+        note = "Nach dem Spaziergang Fell, Pfoten, Ohren und Bauch kurz auf Zecken, Milben oder Grannen absuchen.";  
+      } else if (highCount === 1 || midCount >= 2) {  
+        overall = "Mäßige Aktivität";  
+        note = "An Waldrändern, hohen Wiesen oder warmen Gewässern etwas genauer hinschauen.";  
+      }  
+  
+      return { overall, note, items };  
+    }  
+  
+    function renderPests(pestData) {  
+      document.getElementById("pest-overall").textContent = pestData.overall;  
+      document.getElementById("pest-note").textContent = pestData.note;  
+      const container = document.getElementById("pest-tags");  
+      container.innerHTML = pestData.items  
+        .map((item) => {  
+          const cls = item.state === "high" ? "pest-tag active-high" : item.state === "mid" ? "pest-tag active-mid" : "pest-tag";  
+          return `<span class="${cls}">${item.name}: <strong>${item.status}</strong></span>`;  
+        })  
+        .join("");  
+    }  
+  
+    function applyWeatherFlags(flags) {  
+      document.body.classList.toggle("is-night", Boolean(flags.isNight));  
+      document.body.classList.toggle("is-twilight", Boolean(flags.isTwilight));  
+      document.body.classList.toggle("is-overcast", Boolean(flags.isOvercast));  
+      document.body.classList.toggle("is-foggy", Boolean(flags.isFoggy));  
+      document.body.classList.toggle("is-raining", Boolean(flags.isRaining));  
+      document.body.classList.toggle("is-snowing", Boolean(flags.isSnowing));  
+      document.body.classList.toggle("is-frost", Boolean(flags.isFrost));  
+    }  
+  
+    function setVisualState(level, label, headline, reason, coatText = lastCoatAdvice, flags = lastWeatherFlags) {  
+      const safeLevel = ADVICE_BY_LEVEL[level] ? level : "mid";  
+      document.body.className = `level-${safeLevel}`;  
+      applyWeatherFlags(flags);  
+  
+      document.getElementById("risk-label").textContent = label;  
+      document.getElementById("risk-headline").textContent = headline;  
+      document.getElementById("risk-reason").textContent = reason;  
+  
+      const advice = ADVICE_BY_LEVEL[safeLevel];  
+      document.getElementById("advice-sensitive").innerHTML = `<strong>Welpe, Senior &amp; Kurzschnauze:</strong> ${advice.sensitive}`;  
+      document.getElementById("advice-active").innerHTML = `<strong>Gesunder, aktiver Hund:</strong> ${advice.active}`;  
+      document.getElementById("advice-coat").innerHTML = `<strong>Mantel / Pfotenschutz:</strong> ${coatText}`;  
+    }  
+  
+    function applyPreview(level) {  
+      if (level === "low") {  
+        setVisualState("low", "Gassi-Belastung: Gering", "Optimales Gassi-Wetter", "Vorschau: Beste Bedingungen für eine große Runde.", lastCoatAdvice, lastWeatherFlags);  
+      } else if (level === "mid") {  
+        setVisualState("mid", "Gassi-Belastung: Mittel", "Gut machbar – Runde leicht anpassen", "Vorschau: Mittlere Wetterbelastung.", lastCoatAdvice, lastWeatherFlags);  
+      } else {  
+        setVisualState("high", "Gassi-Belastung: Hoch", "Belastendes Wetter – Runden kurz halten", "Vorschau: Hitze, starker Frost oder Unwetter.", lastCoatAdvice, lastWeatherFlags);  
+      }  
+      if (trendChart) {  
+        const accent = getComputedStyle(document.body).getPropertyValue("--accent").trim();  
+        trendChart.data.datasets[0].borderColor = accent;  
+        trendChart.update();  
+      }  
+    }  
+  
+    function getLocationKey(coords) {  
+      return `${coords.name.toLowerCase()}_${Number(coords.lat).toFixed(2)}_${Number(coords.lon).toFixed(2)}`;  
+    }  
+  
+    function loadStore() {  
+      try {  
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");  
+      } catch (e) {  
+        return {};  
+      }  
+    }  
+  
+    function saveStore(store) {  
+      try {  
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(store));  
+      } catch (e) {}  
+    }  
+  
+    function record30Min(coords, score, level) {  
+      const store = loadStore();  
+      const key = getLocationKey(coords);  
+      const list = Array.isArray(store[key]) ? store[key] : [];  
+      const now = Date.now();  
+      const bucket = Math.floor(now / STEP_MS) * STEP_MS;  
+      const item = { bucket, score, level };  
+      const idx = list.findIndex((x) => x.bucket === bucket);  
+      if (idx >= 0) list[idx] = item;  
+      else list.push(item);  
+  
+      const cutoff = now - 24 * 60 * 60 * 1000;  
+      const trimmed = list.filter((x) => x.bucket >= cutoff).slice(-48);  
+      store[key] = trimmed;  
+      saveStore(store);  
+      return trimmed;  
+    }  
+  
+    function renderChart(points, placeName) {  
+      document.getElementById("trend-place").textContent = placeName;  
+      const canvas = document.getElementById("trendChart");  
+      if (!canvas || typeof Chart === "undefined") return;  
+  
+      const labels = points.map((p) => {  
+        const d = new Date(p.bucket);  
+        return d.toLocaleTimeString("de-DE", { timeZone: currentTimezone, hour: "2-digit", minute: "2-digit" });  
+      });  
+      const values = points.map((p) => p.score);  
+      const accent = getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#38b764";  
+      const muted = getComputedStyle(document.body).getPropertyValue("--muted").trim() || "#9eb2a8";  
+  
+      if (!trendChart) {  
+        trendChart = new Chart(canvas.getContext("2d"), {  
+          type: "line",  
+          data: {  
+            labels,  
+            datasets: [{  
+              label: "Belastung",  
+              data: values,  
+              borderColor: accent,  
+              backgroundColor: "rgba(255, 255, 255, 0.06)",  
+              borderWidth: 2,  
+              tension: 0.3,  
+              pointRadius: 3,  
+              fill: true  
+            }]  
+          },  
+          options: {  
+            responsive: true,  
+            maintainAspectRatio: false,  
+            animation: false,  
+            plugins: {  
+              legend: { display: false },  
+              tooltip: {  
+                callbacks: {  
+                  label: (ctx) => {  
+                    const v = ctx.parsed.y;  
+                    const txt = v >= 75 ? "Hoch" : v >= 40 ? "Mittel" : "Gering";  
+                    return `Wetter-Belastung: ${txt}`;  
+                  }  
+                }  
+              }  
+            },  
+            scales: {  
+              x: {  
+                ticks: { color: muted, maxTicksLimit: 6 },  
+                grid: { display: false }  
+              },  
+              y: {  
+                min: 0,  
+                max: 100,  
+                ticks: {  
+                  color: muted,  
+                  stepSize: 25,  
+                  callback: (v) => (v === 25 ? "Gering" : v === 50 ? "Mittel" : v === 75 ? "Hoch" : "")  
+                },  
+                grid: { color: "rgba(158, 178, 168, 0.12)" }  
+              }  
+            }  
+          }  
+        });  
+      } else {  
+        trendChart.data.labels = labels;  
+        trendChart.data.datasets[0].data = values;  
+        trendChart.data.datasets[0].borderColor = accent;  
+        trendChart.options.scales.x.ticks.color = muted;  
+        trendChart.options.scales.y.ticks.color = muted;  
+        trendChart.update();  
+      }  
+    }  
+  
+    function formatDuration(ms) {  
+      const totalSec = Math.max(0, Math.floor(ms / 1000));  
+      const h = String(Math.floor(totalSec / 3600)).padStart(2, "0");  
+      const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");  
+      const s = String(totalSec % 60).padStart(2, "0");  
+      return `${h}:${m}:${s}`;  
+    }  
+  
+    function saveTimer() {  
+      try {  
+        localStorage.setItem(TIMER_KEY, JSON.stringify(timerState));  
+      } catch (e) {}  
+    }  
+  
+    function renderTimer() {  
+      const currentMs = timerState.running && timerState.startedAt  
+        ? timerState.elapsedMs + (Date.now() - timerState.startedAt)  
+        : timerState.elapsedMs;  
+      document.getElementById("timer-display").textContent = formatDuration(currentMs);  
+      document.getElementById("timer-toggle-btn").textContent = timerState.running ? "Stopp" : "Start";  
+      document.getElementById("timer-last").textContent = timerState.lastFinishedMs > 0  
+        ? `Letzte Runde: ${formatDuration(timerState.lastFinishedMs)}`  
+        : "Letzte Runde: --";  
+    }  
+  
+    document.getElementById("timer-toggle-btn").addEventListener("click", () => {  
+      if (!timerState.running) {  
+        timerState.running = true;  
+        timerState.startedAt = Date.now();  
+      } else {  
+        if (timerState.startedAt) {  
+          timerState.elapsedMs += Date.now() - timerState.startedAt;  
+        }  
+        timerState.running = false;  
+        timerState.startedAt = null;  
+        timerState.lastFinishedMs = timerState.elapsedMs;  
+      }  
+      saveTimer();  
+      renderTimer();  
+    });  
+  
+    document.getElementById("timer-reset-btn").addEventListener("click", () => {  
+      timerState.running = false;  
+      timerState.startedAt = null;  
+      timerState.elapsedMs = 0;  
+      saveTimer();  
+      renderTimer();  
+    });  
+  
+    setInterval(renderTimer, 1000);  
+    renderTimer();  
+  
+    const noteInput = document.getElementById("dog-note-input");  
+    const noteStatus = document.getElementById("note-status");  
+    try {  
+      noteInput.value = localStorage.getItem(NOTE_KEY) || "";  
+    } catch (e) {}  
+    noteInput.addEventListener("input", () => {  
+      try {  
+        localStorage.setItem(NOTE_KEY, noteInput.value);  
+        noteStatus.textContent = "Gespeichert";  
+      } catch (e) {}  
+    });  
+  
+    function selectPreset(key) {  
+      if (PRESETS[key]) {  
+        currentCoords = { ...PRESETS[key] };  
+        loadWeather();  
+      }  
+    }  
+  
+    document.getElementById("share-btn").addEventListener("click", async () => {  
+      const shareUrl = window.location.href;  
+      try {  
+        if (navigator.share) {  
+          await navigator.share({ title: "Gassi-App · Wetter, Pfoten & Hundewissen", url: shareUrl });  
+          return;  
+        }  
+      } catch (e) {}  
+      try {  
+        if (navigator.clipboard && navigator.clipboard.writeText) {  
+          await navigator.clipboard.writeText(shareUrl);  
+          alert("Link kopiert – du kannst ihn jetzt einfügen und verschicken.");  
+          return;  
+        }  
+      } catch (e) {}  
+      alert(`Link: ${shareUrl}`);  
+    });  
+  
+    async function loadWeather() {  
+      const ts = document.getElementById("timestamp");  
+      ts.textContent = "Aktualisiere Wetterdaten…";  
+  
+      try {  
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${currentCoords.lat}&longitude=${currentCoords.lon}&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,cloud_cover,wind_speed_10m,is_day&hourly=temperature_2m,precipitation,wind_speed_10m&daily=temperature_2m_min,temperature_2m_max,precipitation_sum&past_days=4&forecast_days=1&timezone=auto`;  
+        const res = await fetch(url);  
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);  
+        const data = await res.json();  
+  
+        if (data.timezone) {  
+          currentTimezone = data.timezone;  
+        }  
+  
+        const cur = data.current;  
+        const tempNow = cur.temperature_2m;  
+        const todayIdx = data.daily.temperature_2m_min.length - 1;  
+        const tempMin = data.daily.temperature_2m_min[todayIdx];  
+        const precipSums = data.daily.precipitation_sum || [];  
+        const recentPrecipSum = precipSums.reduce((acc, val) => acc + (val || 0), 0);  
+  
+        const cloudCover = cur.cloud_cover;  
+        const precip = cur.precipitation;  
+        const humidity = cur.relative_humidity_2m;  
+        const wind = cur.wind_speed_10m;  
+  
+        const placeTime = getPlaceTimeParts(currentTimezone);  
+        const month = placeTime.month;  
+        const hour = placeTime.hour;  
+        const isNight = cur.is_day === 0 || hour >= 17 || hour < 7;  
+        const isTwilight = !isNight && ((hour >= 7 && hour < 9) || (hour >= 16 && hour < 17));  
+        lastDayPhaseLabel = isNight ? "Nacht" : isTwilight ? "Dämmerung" : "Tag";  
+  
+        document.getElementById("location-name").textContent = currentCoords.name;  
+        document.getElementById("temp-now").textContent = `${tempNow.toFixed(1)} °C`;  
+        document.getElementById("temp-min").textContent = `Nachttiefstwert: ${tempMin.toFixed(1)} °C`;  
+        document.getElementById("weather-desc").textContent = weatherCodeToText(cur.weather_code);  
+        document.getElementById("cloud-cover").textContent = `Bewölkung: ${cloudCover} %`;  
+        document.getElementById("precip-now").textContent = `${precip.toFixed(1)} mm`;  
+        document.getElementById("humidity-now").textContent = `Luftfeuchte: ${humidity} %`;  
+        document.getElementById("wind-now").textContent = `${Math.round(wind)} km/h`;  
+        updatePlaceClock();  
+  
+        const result = evaluateWalkStress({  
+          tempNow,  
+          cloudCover,  
+          precip,  
+          wind,  
+          weatherCode: cur.weather_code  
+        });  
+  
+        lastCoatAdvice = evaluateCoatAndPaws({  
+          tempNow,  
+          cloudCover,  
+          precip,  
+          wind,  
+          weatherCode: cur.weather_code  
+        });  
+  
+        const isSnowCode = [71, 73, 75, 77, 85, 86].includes(cur.weather_code);  
+        const isRainCode = [51, 53, 55, 61, 63, 65, 80, 81, 82, 95, 96, 99].includes(cur.weather_code);  
+        const isSnowing = isSnowCode || (precip >= 0.2 && tempNow <= 0);  
+        const isRaining = !isSnowing && (isRainCode || precip >= 0.2);  
+        const isFrost = tempNow <= 0 || tempMin <= 0;  
+        const isFoggy = [45, 48].includes(cur.weather_code);  
+        const isOvercast = !isFoggy && (cur.weather_code === 3 || cloudCover >= 80);  
+  
+        lastWeatherFlags = {  
+          isNight,  
+          isTwilight,  
+          isOvercast,  
+          isFoggy,  
+          isRaining,  
+          isSnowing,  
+          isFrost  
+        };  
+  
+        setVisualState(result.level, result.label, result.headline, result.reason, lastCoatAdvice, lastWeatherFlags);  
+  
+        renderWalkRecommendation(evaluateWalkRecommendation({  
+          tempNow,  
+          cloudCover,  
+          precip,  
+          wind,  
+          weatherCode: cur.weather_code,  
+          month  
+        }));  
+  
+        renderPawCheck({  
+          tempNow,  
+          cloudCover,  
+          precip,  
+          weatherCode: cur.weather_code  
+        });  
+  
+        renderSeasonalHazards(month);  
+        renderHourly(data.hourly, cur.time);  
+        renderGroundAndWind({ tempNow, precip, recentPrecipSum, wind });  
+  
+        const pestData = evaluateDogPests({  
+          lat: currentCoords.lat,  
+          tempNow,  
+          humidity,  
+          wind,  
+          precip,  
+          recentPrecipSum,  
+          month  
+        });  
+        renderPests(pestData);  
+  
+        const points = record30Min(currentCoords, result.score, result.level);  
+        renderChart(points, currentCoords.name);  
+  
+        ts.textContent = `Stand: ${placeTime.hhmm} Uhr`;  
+      } catch (err) {  
+        ts.textContent = `Fehler beim Laden (${err && err.message ? err.message : "Netzwerk/Code"}).`;  
+      }  
+    }  
+  
+    document.getElementById("refresh-btn").addEventListener("click", loadWeather);  
+  
+    document.getElementById("gps-btn").addEventListener("click", () => {  
+      if (!navigator.geolocation) {  
+        alert("GPS wird von diesem Browser nicht unterstützt.");  
+        return;  
+      }  
+      navigator.geolocation.getCurrentPosition(  
+        (pos) => {  
+          currentCoords = {  
+            lat: pos.coords.latitude,  
+            lon: pos.coords.longitude,  
+            name: "Aktueller Standort"  
+          };  
+          loadWeather();  
+        },  
+        () => alert("Standortfreigabe war nicht möglich.")  
+      );  
+    });  
+  
+    document.getElementById("search-form").addEventListener("submit", async (e) => {  
+      e.preventDefault();  
+      const query = document.getElementById("city-input").value.trim();  
+      if (!query) return;  
+  
+      try {  
+        const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=1&language=de&format=json`);  
+        const geoData = await geoRes.json();  
+        if (geoData.results && geoData.results.length > 0) {  
+          const place = geoData.results[0];  
+          currentCoords = {  
+            lat: place.latitude,  
+            lon: place.longitude,  
+            name: place.name  
+          };  
+          loadWeather();  
+        } else {  
+          alert("Ort wurde nicht gefunden.");  
+        }  
+      } catch (err) {  
+        alert("Fehler bei der Ortssuche.");  
+      }  
+    });  
+  
+    showRandomFact();  
+    renderSeasonalHazards(new Date().getMonth() + 1);  
+    loadWeather();  
+    setInterval(loadWeather, STEP_MS);  
+  </script>  
+</body>  
+</html>  
