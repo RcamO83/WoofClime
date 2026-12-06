@@ -1,6 +1,6 @@
 <!--
-  Hunde-App · Wetter, Pfoten & Hundewissen
-  Teil der Wetter-Suite von Rocco Campagna.
+  WoofClime · Wetter, Pfoten & Hundewissen
+  Teil der Wetter-Suite von Rocco Campagna (wie Meppy-App).
   Copyright (c) 2026 Rocco Campagna. Alle Rechte vorbehalten.
 -->
 <!DOCTYPE html>
@@ -12,8 +12,8 @@
   <meta name="copyright" content="Copyright (c) 2026 Rocco Campagna" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Hunde-App" />
-  <title>Hunde-App · Wetter, Pfoten &amp; Hundewissen</title>
+  <meta name="apple-mobile-web-app-title" content="WoofClime" />
+  <title>WoofClime · Wetter, Pfoten &amp; Hundewissen</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
   <style>
@@ -93,16 +93,17 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      flex-wrap: wrap;
     }
 
     .suite-tag {
       font-size: 0.68rem;
-      font-weight: 600;
-      color: var(--muted);
-      background: rgba(255, 255, 255, 0.05);
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
       border: 1px solid var(--card-border);
       border-radius: 999px;
-      padding: 2px 7px;
+      padding: 2px 8px;
       letter-spacing: 0.01em;
     }
 
@@ -776,7 +777,7 @@
         <div>
           <div class="location-title">
             🐾 <span id="location-name">Wittingen</span>
-            <span class="suite-tag">Rocco · Hunde-Edition</span>
+            <span class="suite-tag">WoofClime · by Rocco</span>
           </div>
           <div class="timestamp">
             <span id="timestamp">Lade Wetterdaten…</span>
@@ -854,7 +855,7 @@
             <circle cx="304" cy="179" r="2.2" fill="#e5b85c" />
           </g>
 
-          <!-- Hund auf der Wiese (ohne Sonnenblume) -->
+          <!-- Hund auf der Wiese -->
           <g id="field-dog-body">
             <!-- Rute mit heller Spitze -->
             <g id="field-dog-tail">
@@ -913,7 +914,7 @@
             <circle cx="206" cy="106" r="2.8" fill="#2c3034" />
           </g>
 
-          <!-- Zarte Nebelbänder wie in der Vorlage -->
+          <!-- Zarte Nebelbänder -->
           <g class="mist-band-a" opacity="0.45">
             <ellipse cx="128" cy="128" rx="125" ry="16" fill="#e5edf1" />
           </g>
@@ -969,7 +970,7 @@
 
       <div class="status-content">
         <div class="badge-row">
-          <span class="badge"><span class="dot"></span> <span id="risk-label">Gassi-Wetter: Optimal</span></span>
+          <span class="badge"><span class="dot"></span> <span id="risk-label">WoofClime: Optimal</span></span>
         </div>
         <div class="status-headline" id="risk-headline">Beste Bedingungen für eine große Runde</div>
         <div class="status-reason" id="risk-reason">Angenehme Temperaturen ohne Hitze- oder Froststress – ideal für Bewegung und Schnüffeln.</div>
@@ -1104,16 +1105,16 @@
     </section>
 
     <p class="disclaimer">
-      <span class="copyright-line">© 2026 Rocco Campagna · Hunde-App (wie Meppy-App) · Alle Rechte vorbehalten.</span>
+      <span class="copyright-line">© 2026 Rocco Campagna · WoofClime (Schwester-App zur Meppy-App) · Alle Rechte vorbehalten.</span>
       Hinweis: Wetterbasierte Orientierungshilfe – ersetzt keine tierärztliche Beratung oder Beurteilung deines individuellen Hundes.
     </p>
   </main>
 
   <script>
     /* Copyright (c) 2026 Rocco Campagna - Alle Rechte vorbehalten */
-    const STORAGE_KEY = "gassi_stress_30m_v1";
-    const NOTE_KEY = "gassi_dog_note_v1";
-    const TIMER_KEY = "gassi_walk_timer_v1";
+    const STORAGE_KEY = "woofclime_stress_30m_v1";
+    const NOTE_KEY = "woofclime_dog_note_v1";
+    const TIMER_KEY = "woofclime_walk_timer_v1";
     const STEP_MS = 30 * 60 * 1000;
 
     const PRESETS = {
@@ -1504,7 +1505,7 @@
         return {
           level: "high",
           score: 90,
-          label: "Gassi-Belastung: Hoch (Unwetter)",
+          label: "WoofClime: Hoch (Unwetter)",
           headline: "Sturm, Starkregen oder Gewitter",
           reason: `Bei ${Math.round(wind)} km/h Wind und ${precip.toFixed(1)} mm Niederschlag lieber nur ganz kurz vor die Tür gehen.`
         };
@@ -1514,7 +1515,7 @@
         return {
           level: "high",
           score: 88,
-          label: "Gassi-Belastung: Hoch (Hitze)",
+          label: "WoofClime: Hoch (Hitze)",
           headline: "Hitze & heißer Asphalt – Vorsicht!",
           reason: `${tempNow.toFixed(1)} °C mit viel Sonne (${100 - cloudCover} %): Überhitzungsgefahr und heißer Boden – auf Schatten & kühle Stunden ausweichen.`
         };
@@ -1524,7 +1525,7 @@
         return {
           level: "high",
           score: 82,
-          label: "Gassi-Belastung: Hoch (Starker Frost)",
+          label: "WoofClime: Hoch (Starker Frost)",
           headline: "Eisige Kälte – Runden kurz halten",
           reason: `${tempNow.toFixed(1)} °C belasten Pfoten und Atemwege. Kurze, aktive Runden und Pfotenschutz einplanen.`
         };
@@ -1534,7 +1535,7 @@
         return {
           level: "mid",
           score: 55,
-          label: "Gassi-Belastung: Mittel",
+          label: "WoofClime: Mittel",
           headline: "Gut machbar – Runde leicht anpassen",
           reason: `Bei ${tempNow.toFixed(1)} °C, ${Math.round(wind)} km/h Wind und ${precip.toFixed(1)} mm Niederschlag auf Tempo, Schatten bzw. Nässeschutz achten.`
         };
@@ -1543,7 +1544,7 @@
       return {
         level: "low",
         score: 22,
-        label: "Gassi-Belastung: Gering",
+        label: "WoofClime: Optimal",
         headline: "Optimales Gassi-Wetter",
         reason: `Milde ${tempNow.toFixed(1)} °C und ruhiges Wetter (${Math.round(wind)} km/h) – perfekt für eine ausgiebige Schnüffelrunde.`
       };
@@ -1679,11 +1680,11 @@
 
     function applyPreview(level) {
       if (level === "low") {
-        setVisualState("low", "Gassi-Belastung: Gering", "Optimales Gassi-Wetter", "Vorschau: Beste Bedingungen für eine große Runde.", lastCoatAdvice, lastWeatherFlags);
+        setVisualState("low", "WoofClime: Optimal", "Optimales Gassi-Wetter", "Vorschau: Beste Bedingungen für eine große Runde.", lastCoatAdvice, lastWeatherFlags);
       } else if (level === "mid") {
-        setVisualState("mid", "Gassi-Belastung: Mittel", "Gut machbar – Runde leicht anpassen", "Vorschau: Mittlere Wetterbelastung.", lastCoatAdvice, lastWeatherFlags);
+        setVisualState("mid", "WoofClime: Mittel", "Gut machbar – Runde leicht anpassen", "Vorschau: Mittlere Wetterbelastung.", lastCoatAdvice, lastWeatherFlags);
       } else {
-        setVisualState("high", "Gassi-Belastung: Hoch", "Belastendes Wetter – Runden kurz halten", "Vorschau: Hitze, starker Frost oder Unwetter.", lastCoatAdvice, lastWeatherFlags);
+        setVisualState("high", "WoofClime: Hoch", "Belastendes Wetter – Runden kurz halten", "Vorschau: Hitze, starker Frost oder Unwetter.", lastCoatAdvice, lastWeatherFlags);
       }
       if (trendChart) {
         const accent = getComputedStyle(document.body).getPropertyValue("--accent").trim();
@@ -1876,7 +1877,7 @@
       const shareUrl = window.location.href;
       try {
         if (navigator.share) {
-          await navigator.share({ title: "Hunde-App · Wetter, Pfoten & Hundewissen", url: shareUrl });
+          await navigator.share({ title: "WoofClime · Wetter, Pfoten & Hundewissen", url: shareUrl });
           return;
         }
       } catch (e) {}
